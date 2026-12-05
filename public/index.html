@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f16">
+<title>ET Dialer — Internet Calling, Video & Messaging</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ============ SVG ICON SPRITE ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1l-2.3 2.2z"/></symbol>
+  <symbol id="i-phone-off" viewBox="0 0 24 24"><path d="M2.3 2.3l19.4 19.4M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-3.3 0-6.4-.9-9.1-2.4M4.7 5.6C3.6 4.9 3 4.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.2 1l-1.6 1.6"/></symbol>
+  <symbol id="i-call-in" viewBox="0 0 24 24"><path d="M20 3l-7 7m0 0V4m0 6h6" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 13.5c1.8 1.8 3.9 3 6 3.8l1.8-1.8c.3-.3.7-.4 1-.2 1 .3 2 .5 3.1.5.5 0 .9.4.9.9V19c0 .5-.4.9-.9.9C10.7 19.9 4.1 13.3 4.1 5.2c0-.5.4-.9.9-.9h2.6c.5 0 .9.4.9.9 0 1.1.2 2.1.5 3.1.1.4 0 .8-.2 1l-1.9 1.9"/></symbol>
+  <symbol id="i-call-out" viewBox="0 0 24 24"><path d="M14 9l7-7m0 0h-6m6 0v6" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 13.5c1.8 1.8 3.9 3 6 3.8l1.8-1.8c.3-.3.7-.4 1-.2 1 .3 2 .5 3.1.5.5 0 .9.4.9.9V19c0 .5-.4.9-.9.9C10.7 19.9 4.1 13.3 4.1 5.2c0-.5.4-.9.9-.9h2.6c.5 0 .9.4.9.9 0 1.1.2 2.1.5 3.1.1.4 0 .8-.2 1l-1.9 1.9"/></symbol>
+  <symbol id="i-call-missed" viewBox="0 0 24 24"><path d="M3 3l7 7m0 0V4m0 6H4" stroke-width="2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 13.5c1.8 1.8 3.9 3 6 3.8l1.8-1.8c.3-.3.7-.4 1-.2 1 .3 2 .5 3.1.5.5 0 .9.4.9.9V19c0 .5-.4.9-.9.9C10.7 19.9 4.1 13.3 4.1 5.2c0-.5.4-.9.9-.9h2.6c.5 0 .9.4.9.9 0 1.1.2 2.1.5 3.1.1.4 0 .8-.2 1l-1.9 1.9"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5h7A2.5 2.5 0 0115 7.5v9A2.5 2.5 0 0112.5 19h-7A2.5 2.5 0 013 16.5v-9zM15 10.5l5.2-3.2c.5-.3 1.1 0 1.1.6v8.2c0 .6-.6.9-1.1.6L15 13.5"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H10l-4.4 3.5c-.6.5-1.6 0-1.6-.8V5.5z"/></symbol>
+  <symbol id="i-keypad" viewBox="0 0 24 24"><circle cx="6" cy="5" r="1.9"/><circle cx="12" cy="5" r="1.9"/><circle cx="18" cy="5" r="1.9"/><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/><circle cx="6" cy="19" r="1.9"/><circle cx="12" cy="19" r="1.9"/><circle cx="18" cy="19" r="1.9"/></symbol>
+  <symbol id="i-recents" viewBox="0 0 24 24"><path d="M12 7v5l3.5 2M21 12a9 9 0 11-3.2-6.9M21 3v5h-5" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-contacts" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20.5c.6-3.9 3.7-6 7.5-6s6.9 2.1 7.5 6"/><rect x="2.4" y="3" width="19.2" height="18" rx="4" fill="none" stroke-width="1.8" stroke="currentColor"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4z" fill="none" stroke-width="1.9" stroke="currentColor"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2v.3a2 2 0 11-4 0v-.2a1.7 1.7 0 00-2.9-1.2l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.7 1.7 0 004 15a2 2 0 01-2-.2 2 2 0 010-3.4A1.7 1.7 0 004 9.4a1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1A1.7 1.7 0 009.4 4a2 2 0 01.2-2 2 2 0 013.4 0A1.7 1.7 0 0015 4a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9 2 2 0 012 .2 2 2 0 010 3.4 1.7 1.7 0 00-2 .2z" fill="none" stroke-width="1.6" stroke="currentColor" transform="translate(1 1) scale(0.92)"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3.5M8.5 21.5h7" fill="none" stroke-width="1.9" stroke-linecap="round" stroke="currentColor"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M3 3l18 18" stroke-width="1.9" stroke-linecap="round" stroke="currentColor" fill="none"/><path d="M9 5a3 3 0 016 0v6M15 15a3 3 0 01-4.6 2.5M5.5 11.5a6.5 6.5 0 0010.3 5.4M12 18v3.5M8.5 21.5h7" fill="none" stroke-width="1.9" stroke-linecap="round" stroke="currentColor"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L13 5v14L7.5 14.5H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke-width="1.9" stroke-linecap="round" stroke="currentColor"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 015.5 6h1.7l1.1-2h7.4l1.1 2h1.7A2.5 2.5 0 0121 8.5v8A2.5 2.5 0 0118.5 19h-13A2.5 2.5 0 013 16.5v-8z"/><circle cx="12" cy="12.5" r="3.4" fill="#0b0f16"/></symbol>
+  <symbol id="i-switch-cam" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0113.7-3.3M20 15A8 8 0 016.3 18.3" fill="none" stroke-width="1.9" stroke-linecap="round" stroke="currentColor"/><path d="M18 2.5v4h-4M6 21.5v-4h4" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke-width="2" stroke="currentColor"/><path d="M15.5 15.5L21 21" stroke-width="2" stroke-linecap="round" stroke="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.1" stroke-linecap="round" stroke="currentColor" fill="none"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 18l-5.9 3 1.2-6.5L2.5 9.9 9.1 9z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A2.5 2.5 0 006.5 21h11a2.5 2.5 0 002.5-2.5V15" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0l4.5-4.5M12 16l-4.5-4.5M4 15v3.5A2.5 2.5 0 006.5 21h11a2.5 2.5 0 002.5-2.5V15" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-width="2.1" stroke-linecap="round" stroke="currentColor" fill="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4.5H18A2.5 2.5 0 0120.5 7v10a2.5 2.5 0 01-2.5 2.5h-3M10 8l-4 4 4 4M6 12h9" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.9 5.9 0 01-5.6-4.1H3.1v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 010-3.9V7.5H3.1a10 10 0 000 9l3.3-2.5z"/><path fill="#EA4335" d="M12 6a5.4 5.4 0 013.8 1.5l2.8-2.8A9.6 9.6 0 0012 2 10 10 0 003.1 7.5l3.3 2.6A5.9 5.9 0 0112 6z"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.6"/><path d="M2.8 20c.5-3.7 3.4-5.8 6.7-5.8 2.4 0 4.5 1 5.7 2.8M18 8v6M15 11h6" fill="none" stroke-width="1.8" stroke-linecap="round" stroke="currentColor"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.9-8 10-4.6-1.1-8-5-8-10v-6l8-3z" fill="none" stroke-width="1.8" stroke="currentColor" stroke-linejoin="round"/><path d="M8.6 12l2.4 2.4 4.4-4.6" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></symbol>
+</svg>
+
+<!-- ============ AUTH SCREEN ============ -->
+<section class="auth" id="authScreen">
+  <div class="auth-brand">
+    <div class="brand-inner">
+      <div class="brand-logo">ET</div>
+      <h1>ET Dialer</h1>
+      <p class="brand-sub">Crystal-clear internet calls, HD video and messaging — with caller ID that actually tells you who's calling.</p>
+      <ul class="brand-features">
+        <li><svg><use href="#i-phone"/></svg><div><b>Real calls over Wi-Fi</b><span>Peer-to-peer WebRTC audio, encrypted end-to-end</span></div></li>
+        <li><svg><use href="#i-video"/></svg><div><b>HD video calling</b><span>Front / rear camera switch, works on any network</span></div></li>
+        <li><svg><use href="#i-shield"/></svg><div><b>Live caller ID</b><span>See the name while the phone is still ringing</span></div></li>
+        <li><svg><use href="#i-record"/></svg><div><b>Call recording</b><span>Saved to your account, playback in app</span></div></li>
+      </ul>
+      <p class="brand-foot">Contacts import from Google Contacts · Works offline as an app · No ads</p>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">Log in</button>
+        <button class="auth-tab" data-auth="register">Create account</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <h2>Welcome back</h2>
+        <p class="form-sub">Log in to start calling.</p>
+        <label class="field"><span>Phone number</span><input id="loginPhone" type="tel" inputmode="numeric" placeholder="98765 43210" autocomplete="tel" required></label>
+        <label class="field"><span>Password</span><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" required></label>
+        <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log in</button>
+        <p class="form-error" id="loginError"></p>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <h2>Create your account</h2>
+        <p class="form-sub">Your phone number becomes your ET Dialer ID.</p>
+        <label class="field"><span>Full name</span><input id="regName" placeholder="Rahul Sharma" autocomplete="name" required></label>
+        <label class="field"><span>Phone number</span><input id="regPhone" type="tel" inputmode="numeric" placeholder="98765 43210" autocomplete="tel" required></label>
+        <label class="field"><span>Email <em>(optional — for Google Contacts)</em></span><input id="regEmail" type="email" placeholder="you@gmail.com" autocomplete="email"></label>
+        <label class="field"><span>Password</span><input id="regPass" type="password" placeholder="At least 6 characters" autocomplete="new-password" required></label>
+        <button class="btn btn-primary btn-block" type="submit" id="registerBtn">Create account</button>
+        <p class="form-error" id="registerError"></p>
+      </form>
+
+      <p class="auth-note">By continuing you agree that calls are carried over the internet and may be recorded by either party with an on-screen notice.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div class="app hidden" id="app">
+
+  <header class="topbar">
+    <button class="avatar-btn" id="profileBtn"><span id="myInitials">?</span><i class="presence-dot" id="myPresence"></i></button>
+    <div class="topbar-title">
+      <h1 id="viewTitle">Keypad</h1>
+      <p id="viewSub"><span class="live-dot" id="connDot"></span><span id="connText">Connecting…</span></p>
+    </div>
+    <button class="icon-btn" id="searchBtn" aria-label="Search"><svg><use href="#i-search"/></svg></button>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="searchbar hidden" id="searchBar">
+    <svg><use href="#i-search"/></svg>
+    <input id="searchInput" placeholder="Search contacts or type a number">
+    <button id="searchClose"><svg><use href="#i-close"/></svg></button>
+  </div>
+
+  <main class="views" id="views">
+
+    <!-- KEYPAD -->
+    <section class="view active" id="view-keypad">
+      <div class="dialer-stage">
+        <div class="number-display">
+          <input id="dialInput" class="dial-input" inputmode="tel" autocomplete="off" placeholder="" aria-label="Phone number">
+          <div class="caller-hint" id="callerHint"></div>
+        </div>
+        <div class="t9-list" id="t9List"></div>
+        <div class="keypad" id="keypad"></div>
+        <div class="call-row">
+          <button class="round-btn ghost" id="dialVideoBtn" title="Video call"><svg><use href="#i-video"/></svg></button>
+          <button class="call-btn" id="dialCallBtn" title="Call"><svg><use href="#i-phone"/></svg></button>
+          <button class="round-btn ghost" id="dialBackspace" title="Delete"><svg style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECENTS -->
+    <section class="view" id="view-recents">
+      <div class="chips" id="recentFilters">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="missed">Missed</button>
+        <button class="chip" data-filter="incoming">Incoming</button>
+        <button class="chip" data-filter="outgoing">Outgoing</button>
+      </div>
+      <div class="list" id="recentsList"></div>
+    </section>
+
+    <!-- CONTACTS -->
+    <section class="view" id="view-contacts">
+      <div class="toolbar">
+        <button class="btn btn-soft" id="importBtn"><svg><use href="#i-upload"/></svg>Import</button>
+        <button class="btn btn-soft" id="exportBtn"><svg><use href="#i-download"/></svg>Export</button>
+        <button class="btn btn-primary" id="addContactBtn"><svg><use href="#i-plus"/></svg>New</button>
+      </div>
+      <div class="fav-strip" id="favStrip"></div>
+      <div class="list" id="contactsList"></div>
+    </section>
+
+    <!-- RECORDINGS -->
+    <section class="view" id="view-recordings">
+      <div class="notice" id="recNotice">
+        <svg><use href="#i-shield"/></svg>
+        <p>Recordings are saved to your account. Both sides get an on-screen notice while a call is being recorded.</p>
+      </div>
+      <div class="list" id="recordingsList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="profile-card">
+        <div class="profile-avatar" id="profileAvatar">?</div>
+        <div class="profile-meta">
+          <h3 id="profileName">—</h3>
+          <p id="profilePhone">—</p>
+          <span class="pill" id="profileEmail">No email linked</span>
+        </div>
+        <button class="icon-btn" id="editProfileBtn"><svg><use href="#i-settings"/></svg></button>
+      </div>
+
+      <h4 class="group-title">Calling</h4>
+      <div class="card">
+        <div class="row">
+          <div><b>Record calls by default</b><span>Every call is recorded with a visible notice</span></div>
+          <label class="switch"><input type="checkbox" id="setRecord"><i></i></label>
+        </div>
+        <div class="row">
+          <div><b>Caller ID lookup</b><span>Show names for unknown numbers</span></div>
+          <label class="switch"><input type="checkbox" id="setCallerId" checked><i></i></label>
+        </div>
+        <div class="row">
+          <div><b>Ringtone &amp; vibration</b><span>Alert on incoming calls</span></div>
+          <label class="switch"><input type="checkbox" id="setRing" checked><i></i></label>
+        </div>
+      </div>
+
+      <h4 class="group-title">Contacts</h4>
+      <div class="card">
+        <button class="row row-btn" id="googleSyncBtn">
+          <div><b>Connect Google Contacts</b><span>Import and export with your Google account</span></div>
+          <svg class="row-arrow"><use href="#i-google"/></svg>
+        </button>
+        <button class="row row-btn" id="importBtn2">
+          <div><b>Import from file</b><span>vCard (.vcf) or Google CSV export</span></div>
+          <svg class="row-arrow"><use href="#i-upload"/></svg>
+        </button>
+        <button class="row row-btn" id="exportBtn2">
+          <div><b>Export contacts</b><span>Download .vcf ready for Google Contacts</span></div>
+          <svg class="row-arrow"><use href="#i-download"/></svg>
+        </button>
+      </div>
+
+      <h4 class="group-title">Appearance</h4>
+      <div class="card">
+        <div class="row">
+          <div><b>Dark theme</b><span>Dark surfaces and lower contrast</span></div>
+          <label class="switch"><input type="checkbox" id="setDark" checked><i></i></label>
+        </div>
+      </div>
+
+      <h4 class="group-title">Account</h4>
+      <div class="card">
+        <button class="row row-btn" id="logoutBtn">
+          <div><b>Log out</b><span>Sign out of this device</span></div>
+          <svg class="row-arrow"><use href="#i-logout"/></svg>
+        </button>
+      </div>
+      <p class="app-version">ET Dialer 3.0 · Internet calling · WebRTC</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-view="keypad"><svg><use href="#i-keypad"/></svg><span>Keypad</span></button>
+    <button class="tab" data-view="recents"><svg><use href="#i-recents"/></svg><span>Recents</span><i class="tab-badge hidden" id="missedBadge"></i></button>
+    <button class="tab" data-view="contacts"><svg><use href="#i-contacts"/></svg><span>Contacts</span></button>
+    <button class="tab" data-view="recordings"><svg><use href="#i-record"/></svg><span>Records</span></button>
+    <button class="tab" data-view="settings"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
+  </nav>
+</div>
+
+<!-- ============ CALL OVERLAY ============ -->
+<div class="call-screen hidden" id="callScreen">
+  <div class="call-video-layer hidden" id="videoLayer">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+  </div>
+  <audio id="remoteAudio" autoplay></audio>
+
+  <div class="call-top">
+    <div class="call-type" id="callTypeLabel">Incoming call</div>
+    <div class="call-timer" id="callTimer"></div>
+    <div class="rec-pill hidden" id="recPill"><i></i>Recording</div>
+  </div>
+
+  <div class="call-body" id="callBody">
+    <div class="call-avatar" id="callAvatar">?</div>
+    <h2 id="callName">Unknown</h2>
+    <p class="call-number" id="callNumber"></p>
+    <span class="verified-pill hidden" id="callVerified"><svg><use href="#i-check"/></svg>ET Dialer user</span>
+    <p class="call-status" id="callStatus">Ringing…</p>
+  </div>
+
+  <div class="call-controls">
+    <div class="ctrl-grid" id="activeControls">
+      <button class="ctrl" id="muteBtn"><svg><use href="#i-mic"/></svg><span>Mute</span></button>
+      <button class="ctrl" id="speakerBtn"><svg><use href="#i-volume"/></svg><span>Speaker</span></button>
+      <button class="ctrl" id="cameraBtn"><svg><use href="#i-camera"/></svg><span>Camera</span></button>
+      <button class="ctrl" id="flipBtn"><svg><use href="#i-switch-cam"/></svg><span>Flip</span></button>
+      <button class="ctrl" id="recordBtn"><svg><use href="#i-record"/></svg><span>Record</span></button>
+      <button class="ctrl" id="keypadToggle"><svg><use href="#i-keypad"/></svg><span>Keypad</span></button>
+    </div>
+
+    <div class="incoming-actions hidden" id="incomingActions">
+      <button class="answer-btn decline" id="declineBtn"><svg><use href="#i-phone-off"/></svg></button>
+      <button class="answer-btn accept" id="acceptBtn"><svg><use href="#i-phone"/></svg></button>
+    </div>
+
+    <button class="hangup-btn hidden" id="hangupBtn"><svg><use href="#i-phone-off"/></svg><span>End</span></button>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal hidden" id="modal">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<input type="file" id="fileInputVcf" accept=".vcf,text/vcard" class="hidden">
+<input type="file" id="fileInputCsv" accept=".csv,text/csv" class="hidden">
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
