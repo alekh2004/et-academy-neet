@@ -98,45 +98,296 @@ function shade(hex) {
 /* ==========================================================================
    AUTH
    ========================================================================== */
-$$('.auth-tab').forEach(t => t.onclick = () => {
-  $$('.auth-tab').forEach(x => x.classList.toggle('active', x === t));
-  $('#loginForm').classList.toggle('hidden', t.dataset.auth !== 'login');
-  $('#registerForm').classList.toggle('hidden', t.dataset.auth !== 'register');
+/* ---------------- countries ---------------- */
+const COUNTRIES = [
+  { n: 'India',          c: '+91',  f: '🇮🇳', len: 10, iso: 'IN' },
+  { n: 'United States',  c: '+1',   f: '🇺🇸', len: 10, iso: 'US' },
+  { n: 'Canada',         c: '+1',   f: '🇨🇦', len: 10, iso: 'CA' },
+  { n: 'United Kingdom', c: '+44',  f: '🇬🇧', len: 10, iso: 'GB' },
+  { n: 'United Arab Emirates', c: '+971', f: '🇦🇪', len: 9, iso: 'AE' },
+  { n: 'Australia',      c: '+61',  f: '🇦🇺', len: 9,  iso: 'AU' },
+  { n: 'Singapore',      c: '+65',  f: '🇸🇬', len: 8,  iso: 'SG' },
+  { n: 'Pakistan',       c: '+92',  f: '🇵🇰', len: 10, iso: 'PK' },
+  { n: 'Bangladesh',     c: '+880', f: '🇧🇩', len: 10, iso: 'BD' },
+  { n: 'Nepal',          c: '+977', f: '🇳🇵', len: 10, iso: 'NP' },
+  { n: 'Sri Lanka',      c: '+94',  f: '🇱🇰', len: 9,  iso: 'LK' },
+  { n: 'Saudi Arabia',   c: '+966', f: '🇸🇦', len: 9,  iso: 'SA' },
+  { n: 'Qatar',          c: '+974', f: '🇶🇦', len: 8,  iso: 'QA' },
+  { n: 'Kuwait',         c: '+965', f: '🇰🇼', len: 8,  iso: 'KW' },
+  { n: 'Oman',           c: '+968', f: '🇴🇲', len: 8,  iso: 'OM' },
+  { n: 'Germany',        c: '+49',  f: '🇩🇪', len: 11, iso: 'DE' },
+  { n: 'France',         c: '+33',  f: '🇫🇷', len: 9,  iso: 'FR' },
+  { n: 'Italy',          c: '+39',  f: '🇮🇹', len: 10, iso: 'IT' },
+  { n: 'Spain',          c: '+34',  f: '🇪🇸', len: 9,  iso: 'ES' },
+  { n: 'Netherlands',    c: '+31',  f: '🇳🇱', len: 9,  iso: 'NL' },
+  { n: 'Switzerland',    c: '+41',  f: '🇨🇭', len: 9,  iso: 'CH' },
+  { n: 'South Africa',   c: '+27',  f: '🇿🇦', len: 9,  iso: 'ZA' },
+  { n: 'Kenya',          c: '+254', f: '🇰🇪', len: 9,  iso: 'KE' },
+  { n: 'Brazil',         c: '+55',  f: '🇧🇷', len: 11, iso: 'BR' },
+  { n: 'Mexico',         c: '+52',  f: '🇲🇽', len: 10, iso: 'MX' },
+  { n: 'Japan',          c: '+81',  f: '🇯🇵', len: 10, iso: 'JP' },
+  { n: 'South Korea',    c: '+82',  f: '🇰🇷', len: 10, iso: 'KR' },
+  { n: 'China',          c: '+86',  f: '🇨🇳', len: 11, iso: 'CN' },
+  { n: 'Indonesia',      c: '+62',  f: '🇮🇩', len: 10, iso: 'ID' },
+  { n: 'Malaysia',       c: '+60',  f: '🇲🇾', len: 9,  iso: 'MY' },
+  { n: 'Philippines',    c: '+63',  f: '🇵🇭', len: 10, iso: 'PH' },
+  { n: 'Thailand',       c: '+66',  f: '🇹🇭', len: 9,  iso: 'TH' },
+  { n: 'Vietnam',        c: '+84',  f: '🇻🇳', len: 9,  iso: 'VN' },
+  { n: 'Turkey',         c: '+90',  f: '🇹🇷', len: 10, iso: 'TR' },
+  { n: 'Russia',         c: '+7',   f: '🇷🇺', len: 10, iso: 'RU' },
+  { n: 'Nigeria',        c: '+234', f: '🇳🇬', len: 10, iso: 'NG' },
+  { n: 'Egypt',          c: '+20',  f: '🇪🇬', len: 10, iso: 'EG' },
+  { n: 'New Zealand',    c: '+64',  f: '🇳🇿', len: 9,  iso: 'NZ' },
+  { n: 'Ireland',        c: '+353', f: '🇮🇪', len: 9,  iso: 'IE' },
+  { n: 'Portugal',       c: '+351', f: '🇵🇹', len: 9,  iso: 'PT' }
+];
+
+const countryByCode = code => COUNTRIES.find(c => c.c === code) || COUNTRIES[0];
+
+/* pick a sensible default: saved choice → browser locale → timezone → India */
+function detectCountry(preferIndiaHeuristics = false) {
+  const saved = localStorage.getItem('et_country');
+  if (saved && COUNTRIES.some(c => c.c === saved)) return countryByCode(saved);
+  try {
+    const locale = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    const region = (locale.split('-')[1] || '').toUpperCase();
+    if (preferIndiaHeuristics && region === 'US') {
+      // most users of this app are in India; keep the register form on +91
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (!tz.startsWith('America/')) return countryByCode('+91');
+    }
+    const byRegion = COUNTRIES.find(c => c.iso === region);
+    if (byRegion) return byRegion;
+  } catch {}
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const tzMap = {
+      'Asia/Kolkata': '+91', 'Asia/Calcutta': '+91', 'America/New_York': '+1', 'America/Chicago': '+1',
+      'America/Denver': '+1', 'America/Los_Angeles': '+1', 'America/Toronto': '+1', 'Europe/London': '+44',
+      'Asia/Dubai': '+971', 'Australia/Sydney': '+61', 'Asia/Singapore': '+65', 'Asia/Karachi': '+92',
+      'Asia/Dhaka': '+880', 'Asia/Kathmandu': '+977', 'Asia/Colombo': '+94', 'Asia/Riyadh': '+966',
+      'Europe/Berlin': '+49', 'Europe/Paris': '+33', 'Asia/Tokyo': '+81', 'Asia/Shanghai': '+86'
+    };
+    const hit = Object.keys(tzMap).find(k => tz.includes(k));
+    if (hit) return countryByCode(tzMap[hit]);
+  } catch {}
+  return COUNTRIES[0];
+}
+
+let activePhoneTarget = 'login';   // which form the country picker edits
+const phoneCountry = { login: detectCountry(true), register: detectCountry(true) };
+
+/* the two forms use slightly different element prefixes */
+const FORM_IDS = {
+  login:    { flag: '#loginCcFlag',  code: '#loginCcCode',  input: '#loginPhone',  hint: '#loginPhoneHint',  err: '#loginError' },
+  register: { flag: '#regCcFlag',    code: '#regCcCode',    input: '#regPhone',    hint: '#regPhoneHint',    err: '#registerError' }
+};
+const ids = target => FORM_IDS[target] || FORM_IDS.login;
+
+function paintCountry(target) {
+  const c = phoneCountry[target];
+  const id = ids(target);
+  const flag = $(id.flag);
+  const code = $(id.code);
+  if (flag) flag.textContent = c.f;
+  if (code) code.textContent = c.c;
+  const input = $(id.input);
+  if (input) {
+    input.placeholder = '0'.repeat(c.len).replace(/(.{3,5})(?=.)/, '$1 ').slice(0, c.len + 1);
+    input.maxLength = c.len + 4;
+  }
+  if (target === 'register') {
+    const label = $('#regCountryName');
+    if (label) label.textContent = c.n;
+  }
+  validatePhone(target);
+}
+
+function digitsOf(v) { return String(v || '').replace(/\D/g, ''); }
+
+function validatePhone(target, showResult = false) {
+  const c = phoneCountry[target];
+  const id = ids(target);
+  const input = $(id.input);
+  const hint = $(id.hint);
+  if (!input || !hint) return false;
+  const d = digitsOf(input.value);
+  // allow a pasted full international number
+  const trimmed = d.length > c.len && d.startsWith(c.c.slice(1)) ? d.slice(c.c.slice(1).length) : d;
+  if (!trimmed.length) {
+    hint.textContent = showResult ? `Enter your ${c.len}-digit number` : '';
+    hint.className = 'field-hint';
+    return false;
+  }
+  if (trimmed.length === c.len) {
+    hint.textContent = `${c.c} ${trimmed}`;
+    hint.className = 'field-hint ok';
+    return true;
+  }
+  const left = c.len - trimmed.length;
+  hint.textContent = left > 0 ? `${left} more digit${left > 1 ? 's' : ''} needed` : 'Too many digits for this country';
+  hint.className = 'field-hint bad';
+  return false;
+}
+
+/* live formatting + validation as you type */
+['login', 'register'].forEach(target => {
+  const input = $(ids(target).input);
+  if (!input) return;
+  input.addEventListener('input', () => {
+    let d = digitsOf(input.value);
+    const c = phoneCountry[target];
+    if (d.length > c.len && d.startsWith(c.c.slice(1))) d = d.slice(c.c.slice(1).length);
+    d = d.slice(0, c.len);
+    input.value = d.length > 5 ? `${d.slice(0, 5)} ${d.slice(5)}` : d;
+    validatePhone(target);
+    $(ids(target).err).textContent = '';
+  });
+  input.addEventListener('blur', () => validatePhone(target, true));
 });
+
+/* password show/hide + strength */
+[['loginPass', 'loginPassToggle'], ['regPass', 'regPassToggle']].forEach(([inp, btn]) => {
+  const input = $(`#${inp}`), button = $(`#${btn}`);
+  if (!input || !button) return;
+  button.onclick = () => {
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.textContent = show ? 'Hide' : 'Show';
+  };
+});
+
+$('#regPass').addEventListener('input', e => {
+  const v = e.target.value;
+  const score = Math.min(4, (v.length >= 6 ? 1 : 0) + (v.length >= 10 ? 1 : 0) + (/[A-Z]/.test(v) && /[a-z]/.test(v) ? 1 : 0) + (/\d/.test(v) || /[^A-Za-z0-9]/.test(v) ? 1 : 0));
+  const bar = $('#regPassBar'), hint = $('#regPassHint');
+  const meta = [
+    ['', 0, 'Use 6+ characters', ''],
+    ['#f04438', 25, 'Weak password', 'bad'],
+    ['#f7b955', 50, 'Getting there', ''],
+    ['#22c55e', 75, 'Good password', 'ok'],
+    ['#22c55e', 100, 'Strong password', 'ok']
+  ][score];
+  bar.style.width = meta[1] + '%';
+  bar.style.background = meta[0] || 'var(--red)';
+  hint.textContent = meta[2];
+  hint.className = 'field-hint ' + meta[3];
+});
+
+/* country picker */
+function openCountryPicker(target) {
+  activePhoneTarget = target;
+  $('#countryModal').classList.remove('hidden');
+  $('#countrySearch').value = '';
+  renderCountryList('');
+  setTimeout(() => $('#countrySearch').focus(), 60);
+}
+function renderCountryList(q) {
+  const query = String(q).toLowerCase().trim();
+  const current = phoneCountry[activePhoneTarget];
+  const list = COUNTRIES.filter(c =>
+    !query || c.n.toLowerCase().includes(query) || c.c.includes(query) || c.iso.toLowerCase().includes(query)
+  );
+  const box = $('#countryList');
+  if (!list.length) {
+    box.innerHTML = `<div class="country-empty">No country matches “${esc(query)}”</div>`;
+    return;
+  }
+  box.innerHTML = list.map(c => `
+    <button class="country-row ${c.c === current.c && c.iso === current.iso ? 'active' : ''}" data-code="${c.c}" data-iso="${c.iso}">
+      <span class="cr-flag">${c.f}</span>
+      <span class="cr-name">${esc(c.n)}</span>
+      <span class="cr-code">${c.c}</span>
+    </button>`).join('');
+  box.querySelectorAll('.country-row').forEach(row => row.onclick = () => {
+    phoneCountry[activePhoneTarget] = COUNTRIES.find(c => c.iso === row.dataset.iso && c.c === row.dataset.code) || COUNTRIES[0];
+    localStorage.setItem('et_country', phoneCountry[activePhoneTarget].c);
+    const input = $(ids(activePhoneTarget).input);
+    if (input) input.value = '';          // length rules changed → clear
+    paintCountry(activePhoneTarget);
+    $('#countryModal').classList.add('hidden');
+    if (input) input.focus();
+  });
+}
+
+$('#loginCcBtn').onclick = () => openCountryPicker('login');
+$('#regCcBtn').onclick = () => openCountryPicker('register');
+$('#countryClose').onclick = () => $('#countryModal').classList.add('hidden');
+$('#countryModal').addEventListener('click', e => { if (e.target.id === 'countryModal') $('#countryModal').classList.add('hidden'); });
+$('#countrySearch').addEventListener('input', e => renderCountryList(e.target.value));
+
+/* tabs */
+function switchAuthTab(tab) {
+  $$('.auth-tab').forEach(x => x.classList.toggle('active', x.dataset.auth === tab));
+  $('#loginForm').classList.toggle('hidden', tab !== 'login');
+  $('#registerForm').classList.toggle('hidden', tab !== 'register');
+  $('#loginError').textContent = '';
+  $('#registerError').textContent = '';
+  const input = $(ids(tab).input);
+  if (input) setTimeout(() => input.focus(), 80);
+}
+$$('.auth-tab').forEach(t => t.onclick = () => switchAuthTab(t.dataset.auth));
+$$('[data-goto]').forEach(b => b.onclick = () => switchAuthTab(b.dataset.goto));
+
+/* ---------------- login ---------------- */
+function setBusy(btn, busy, label) {
+  btn.disabled = busy;
+  if (busy) { btn.dataset.label = btn.dataset.label || btn.innerHTML; btn.textContent = label; }
+  else if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
+}
 
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const btn = $('#loginBtn'); const err = $('#loginError');
-  err.textContent = ''; btn.disabled = true; btn.textContent = 'Logging in…';
+  const btn = $('#loginBtn'), err = $('#loginError');
+  err.textContent = '';
+  const c = phoneCountry.login;
+  const raw = digitsOf($('#loginPhone').value);
+  const phone = raw.length > c.len && raw.startsWith(c.c.slice(1)) ? raw.slice(c.c.slice(1).length) : raw;
+
+  if (!phone.length) { err.textContent = 'Enter your phone number'; $('#loginPhone').focus(); return; }
+  if (phone.length !== c.len) { err.textContent = `That does not look like a ${c.n} number — expected ${c.len} digits`; validatePhone('login', true); $('#loginPhone').focus(); return; }
+  if (!$('#loginPass').value) { err.textContent = 'Enter your password'; $('#loginPass').focus(); return; }
+
+  setBusy(btn, true, 'Logging in…');
   try {
-    const phone = $('#loginPhone').value.replace(/\D/g, '').slice(-10);
-    const data = await API.req('/login', { method: 'POST', body: { phone, password: $('#loginPass').value } });
+    localStorage.setItem('et_last_phone', `${$('#loginPhone').value}|${c.c}`);
+    const data = await API.req('/login', { method: 'POST', body: { phone, cc: c.c, password: $('#loginPass').value } });
     API.token = data.token;
+    localStorage.setItem('et_country', c.c);
     await boot();
   } catch (ex) {
     err.textContent = ex.message;
-  } finally { btn.disabled = false; btn.textContent = 'Log in'; }
+    $('#loginPass').select();
+  } finally { setBusy(btn, false); }
 });
 
+/* ---------------- register ---------------- */
 $('#registerForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const btn = $('#registerBtn'); const err = $('#registerError');
-  err.textContent = ''; btn.disabled = true; btn.textContent = 'Creating…';
+  const btn = $('#registerBtn'), err = $('#registerError');
+  err.textContent = '';
+  const c = phoneCountry.register;
+  const raw = digitsOf($('#regPhone').value);
+  const phone = raw.length > c.len && raw.startsWith(c.c.slice(1)) ? raw.slice(c.c.slice(1).length) : raw;
+  const name = $('#regName').value.trim();
+  const pass = $('#regPass').value;
+  const email = $('#regEmail').value.trim();
+
+  if (!name) { err.textContent = 'Please enter your name'; $('#regName').focus(); return; }
+  if (phone.length !== c.len) { err.textContent = `Enter a valid ${c.len}-digit ${c.n} number`; validatePhone('register', true); $('#regPhone').focus(); return; }
+  if (pass.length < 6) { err.textContent = 'Password needs at least 6 characters'; $('#regPass').focus(); return; }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'That email address does not look right'; $('#regEmail').focus(); return; }
+
+  setBusy(btn, true, 'Creating account…');
   try {
-    const data = await API.req('/register', {
-      method: 'POST',
-      body: {
-        name: $('#regName').value.trim(),
-        phone: $('#regPhone').value.replace(/\D/g, '').slice(-10),
-        email: $('#regEmail').value.trim() || null,
-        password: $('#regPass').value
-      }
-    });
+    const data = await API.req('/register', { method: 'POST', body: { name, phone, cc: c.c, email: email || null, password: pass } });
     API.token = data.token;
+    localStorage.setItem('et_country', c.c);
     await boot();
+    toast(`Welcome, ${data.user.name.split(' ')[0]}!`);
   } catch (ex) {
     err.textContent = ex.message;
-  } finally { btn.disabled = false; btn.textContent = 'Create account'; }
+  } finally { setBusy(btn, false); }
 });
 
 /* ==========================================================================
@@ -167,6 +418,17 @@ async function boot() {
 function showAuth() {
   $('#authScreen').classList.remove('hidden');
   $('#app').classList.add('hidden');
+  // reuse the country this account was last used with
+  const saved = localStorage.getItem('et_country');
+  if (saved) {
+    phoneCountry.login = countryByCode(saved);
+    phoneCountry.register = countryByCode(saved);
+  }
+  paintCountry('login');
+  paintCountry('register');
+  const digits = (localStorage.getItem('et_last_phone') || '').split('|');
+  if (digits[0]) $('#loginPhone').value = digits[0];
+  switchAuthTab('login');
 }
 
 function applyTheme() {
@@ -187,7 +449,7 @@ function renderProfile() {
   const u = state.user;
   $('#myInitials').textContent = initials(u.name);
   $('#profileName').textContent = u.name;
-  $('#profilePhone').textContent = '+91 ' + fmtPhone(u.phone);
+  $('#profilePhone').textContent = `${u.cc || '+91'} ${fmtPhone(u.phone)}`;
   $('#profileEmail').textContent = u.email ? u.email : 'No email linked';
   $('#profileAvatar').textContent = initials(u.name);
   $('#profileAvatar').style.background = `linear-gradient(145deg,${colorFor(u.name)},${shade(colorFor(u.name))})`;
@@ -1604,4 +1866,6 @@ setInterval(() => {
 }, 20000);
 
 /* boot */
+paintCountry('login');
+paintCountry('register');
 boot();

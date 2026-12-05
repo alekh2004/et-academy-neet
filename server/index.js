@@ -43,10 +43,57 @@ function persist() {
   }, 250);
 }
 const publicUser = u => ({
-  id: u.id, name: u.name, phone: u.phone, email: u.email, avatar: u.avatar || null,
+  id: u.id, name: u.name, phone: u.phone, cc: u.cc || '+91',
+  displayPhone: `${u.cc || '+91'} ${u.phone}`,
+  email: u.email, avatar: u.avatar || null,
   online: !!online.has(u.id), lastSeen: u.lastSeen || null
 });
-const normalizePhone = p => String(p || '').replace(/[^\d+]/g, '').replace(/^\+?91/, '').slice(-10);
+/**
+ * Phone handling.
+ * Every account is stored as { phone: "9876543210", cc: "+91" } — a national
+ * number plus its dialling code, so the same person can be reached from any
+ * country. Never strips a leading "91": Indian numbers legitimately start with
+ * 9, and the old code was eating the first two digits of those numbers.
+ */
+const DIAL_CODES = {
+  '+91': 10, '+1': 10, '+44': 10, '+61': 9, '+971': 9, '+65': 8,
+  '+92': 10, '+880': 10, '+977': 10, '+94': 9, '+975': 8
+};
+
+function normalizePhone(raw, code = '+91') {
+  let s = String(raw || '').trim().replace(/[^\d+]/g, '');
+  const cc = DIAL_CODES[code] ? code : '+91';
+  const want = DIAL_CODES[cc];
+  if (s.startsWith('+')) s = s.slice(1);
+  else if (s.startsWith('00')) s = s.slice(2);
+
+  // international form without the plus, e.g. 919876543210
+  if (s.length > want) {
+    for (const c of Object.keys(DIAL_CODES)) {
+      const digits = c.slice(1);
+      if (s.startsWith(digits) && s.length - digits.length === DIAL_CODES[c]) {
+        return { phone: s.slice(digits.length), cc: c };
+      }
+    }
+  }
+  // explicit dial code passed in
+  const ccDigits = cc.slice(1);
+  if (cc !== '+91' && s.startsWith(ccDigits) && s.length - ccDigits.length === want) {
+    return { phone: s.slice(ccDigits.length), cc };
+  }
+  if (s.length > want) s = s.slice(-want);
+  return { phone: s, cc };
+}
+
+/** resolve a raw input into a stored account, or null */
+function resolvePhone(raw, code) {
+  const { phone, cc } = normalizePhone(raw, code);
+  const want = DIAL_CODES[cc] || 10;
+  if (phone.length !== want) return null;
+  return { phone, cc, key: cc + phone };
+}
+const userKey = u => (u.cc || '+91') + u.phone;
+const formatPhone = u => `${u.cc || '+91'} ${u.phone}`;
 
 // ---------------- app / server ----------------
 const app = express();
@@ -75,25 +122,40 @@ function authMiddleware(req, res, next) {
   }
 }
 const signToken = u => jwt.sign({ id: u.id }, JWT_SECRET, { expiresIn: '30d' });
-const findByPhone = phone => Object.values(db.users).find(u => u.phone === normalizePhone(phone));
+function findByPhone(raw, code) {
+  const r = resolvePhone(raw, code);
+  if (!r) return null;
+  return Object.values(db.users).find(u => (u.cc || '+91') === r.cc && u.phone === r.phone) || null;
+}
+function findByKey(key) {
+  return Object.values(db.users).find(u => (u.cc || '+91') + u.phone === key) || null;
+}
 
 // ---------------- auth ----------------
 app.post('/api/register', async (req, res) => {
-  const { name, email, phone, password } = req.body || {};
-  if (!name || !password || !phone) return res.status(400).json({ error: 'Name, phone and password are required' });
+  const { name, email, phone, password, cc } = req.body || {};
+  if (!name || !String(name).trim()) return res.status(400).json({ error: 'Please enter your name' });
+  if (!password) return res.status(400).json({ error: 'Please choose a password' });
+  if (!phone) return res.status(400).json({ error: 'Please enter your phone number' });
   if (String(password).length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
-  const normalized = normalizePhone(phone);
-  if (normalized.length < 10) return res.status(400).json({ error: 'Enter a valid 10-digit phone number' });
-  if (findByPhone(normalized)) return res.status(409).json({ error: 'This phone number is already registered' });
-  if (email && Object.values(db.users).some(u => u.email === String(email).toLowerCase())) {
+  const resolved = resolvePhone(phone, cc);
+  if (!resolved) {
+    const want = DIAL_CODES[cc] || 10;
+    return res.status(400).json({ error: `Enter a valid ${want}-digit number for ${cc || '+91'}` });
+  }
+  if (findByKey(resolved.key)) return res.status(409).json({ error: 'This number already has an account — try logging in' });
+  const mail = email ? String(email).trim().toLowerCase() : null;
+  if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return res.status(400).json({ error: 'That email address does not look right' });
+  if (mail && Object.values(db.users).some(u => u.email === mail)) {
     return res.status(409).json({ error: 'This email is already registered' });
   }
   const id = crypto.randomUUID();
   const user = {
-    id, name: String(name).trim(), phone: normalized,
-    email: email ? String(email).toLowerCase() : null,
+    id, name: String(name).trim(), phone: resolved.phone, cc: resolved.cc,
+    email: mail,
     passwordHash: await bcrypt.hash(String(password), 10),
-    avatar: null, contacts: [], createdAt: Date.now(), lastSeen: Date.now()
+    avatar: null, contacts: [], calls: [], recordings: [],
+    createdAt: Date.now(), lastSeen: Date.now()
   };
   db.users[id] = user;
   persist();
@@ -101,11 +163,13 @@ app.post('/api/register', async (req, res) => {
 });
 
 app.post('/api/login', async (req, res) => {
-  const { phone, password } = req.body || {};
-  const user = findByPhone(phone);
-  if (!user || !(await bcrypt.compare(String(password || ''), user.passwordHash))) {
-    return res.status(401).json({ error: 'Wrong phone number or password' });
-  }
+  const { phone, password, cc } = req.body || {};
+  if (!phone || !password) return res.status(400).json({ error: 'Enter your phone number and password' });
+  const user = findByPhone(phone, cc);
+  const generic = 'Wrong phone number or password';
+  if (!user) return res.status(401).json({ error: generic });
+  const ok = await bcrypt.compare(String(password), user.passwordHash);
+  if (!ok) return res.status(401).json({ error: generic });
   user.lastSeen = Date.now();
   persist();
   res.json({ token: signToken(user), user: publicUser(user) });
@@ -125,8 +189,13 @@ app.patch('/api/me', authMiddleware, (req, res) => {
 // ---------------- contacts ----------------
 app.get('/api/contacts', authMiddleware, (req, res) => {
   const merged = req.user.contacts.map(c => {
-    const reg = findByPhone(c.phone);
-    return { ...c, registered: !!reg, onEtDialer: !!reg, etName: reg ? reg.name : null, etId: reg ? reg.id : null, online: reg ? online.has(reg.id) : false };
+    const reg = findByPhone(c.phone, c.cc);
+    return {
+      ...c, cc: c.cc || '+91', displayPhone: `${c.cc || '+91'} ${c.phone}`,
+      registered: !!reg, onEtDialer: !!reg,
+      etName: reg ? reg.name : null, etId: reg ? reg.id : null,
+      online: reg ? online.has(reg.id) : false
+    };
   });
   res.json({ contacts: merged });
 });
@@ -136,16 +205,17 @@ app.post('/api/contacts', authMiddleware, (req, res) => {
   if (!Array.isArray(contacts)) return res.status(400).json({ error: 'contacts array required' });
   let added = 0, updated = 0;
   for (const raw of contacts.slice(0, 5000)) {
-    const phone = normalizePhone(raw.phone);
-    if (phone.length < 10) continue;
-    const name = String(raw.name || '').trim() || phone;
-    const existing = req.user.contacts.find(c => c.phone === phone);
+    const resolved = resolvePhone(raw.phone, raw.cc);
+    if (!resolved) continue;
+    const { phone, cc } = resolved;
+    const name = String(raw.name || '').trim() || `${cc} ${phone}`;
+    const existing = req.user.contacts.find(c => c.phone === phone && (c.cc || '+91') === cc);
     if (existing) {
       if (raw.name && existing.name !== name) { existing.name = name; updated++; }
       if (raw.email) existing.email = raw.email;
     } else {
       req.user.contacts.push({
-        id: crypto.randomUUID(), name, phone,
+        id: crypto.randomUUID(), name, phone, cc,
         email: raw.email || null, favorite: !!raw.favorite,
         source: raw.source || 'manual', createdAt: Date.now()
       });
@@ -175,9 +245,11 @@ app.delete('/api/contacts/:id', authMiddleware, (req, res) => {
 
 // ---------------- caller ID directory ----------------
 app.get('/api/lookup', authMiddleware, (req, res) => {
-  const phone = normalizePhone(req.query.phone);
-  const contact = req.user.contacts.find(c => c.phone === phone);
-  const reg = findByPhone(phone);
+  const resolved = resolvePhone(req.query.phone, req.query.cc);
+  if (!resolved) return res.json({ found: false, phone: String(req.query.phone || ''), name: null, registered: false });
+  const { phone, cc, key } = resolved;
+  const contact = req.user.contacts.find(c => c.phone === phone && (c.cc || '+91') === cc);
+  const reg = findByKey(key);
   if (contact) {
     return res.json({
       found: true, name: contact.name, phone, source: 'contact',
@@ -191,16 +263,16 @@ app.get('/api/lookup', authMiddleware, (req, res) => {
       joined: reg.createdAt
     });
   }
-  res.json({ found: false, phone, name: null, registered: false });
+  res.json({ found: false, phone, cc, name: null, registered: false });
 });
 
 app.get('/api/directory', authMiddleware, (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
   const list = Object.values(db.users)
     .filter(u => u.id !== req.user.id)
-    .filter(u => !q || u.name.toLowerCase().includes(q) || u.phone.includes(q))
+    .filter(u => !q || u.name.toLowerCase().includes(q) || u.phone.includes(q) || (u.email || '').includes(q))
     .slice(0, 40)
-    .map(u => ({ ...publicUser(u), saved: req.user.contacts.some(c => c.phone === u.phone) }));
+    .map(u => ({ ...publicUser(u), saved: req.user.contacts.some(c => c.phone === u.phone && (c.cc || '+91') === (u.cc || '+91')) }));
   res.json({ users: list });
 });
 
@@ -210,11 +282,13 @@ app.get('/api/calls', authMiddleware, (req, res) => {
 });
 
 app.post('/api/calls', authMiddleware, (req, res) => {
-  const { name, phone, direction, media, duration, answered, recorded } = req.body || {};
+  const { name, phone, cc, direction, media, duration, answered, recorded } = req.body || {};
+  const resolved = resolvePhone(phone, cc) || { phone: String(phone || '').replace(/\D/g, '').slice(-10), cc: cc || '+91' };
   const call = {
     id: crypto.randomUUID(),
-    name: name || normalizePhone(phone),
-    phone: normalizePhone(phone),
+    name: name || `${resolved.cc} ${resolved.phone}`,
+    phone: resolved.phone,
+    cc: resolved.cc,
     direction: direction === 'incoming' ? 'incoming' : 'outgoing',
     media: media === 'video' ? 'video' : 'audio',
     duration: Math.max(0, Math.round(Number(duration) || 0)),
@@ -250,7 +324,8 @@ app.post('/api/recordings', authMiddleware, upload.single('recording'), (req, re
     id: path.basename(req.file.filename, '.webm'),
     file: req.file.filename,
     name: req.body.name || 'Unknown',
-    phone: normalizePhone(req.body.phone),
+    phone: (resolvePhone(req.body.phone, req.body.cc) || { phone: String(req.body.phone || '').replace(/\D/g, '') }).phone,
+    cc: (resolvePhone(req.body.phone, req.body.cc) || { cc: req.body.cc || '+91' }).cc,
     media: req.body.media === 'video' ? 'video' : 'audio',
     duration: Number(req.body.duration) || 0,
     size: req.file.size,
@@ -337,8 +412,8 @@ io.on('connection', socket => {
   persist();
   io.emit('presence', { userId: uid, online: true });
 
-  socket.on('call:start', ({ toPhone, media }, ack) => {
-    const target = findByPhone(toPhone);
+  socket.on('call:start', ({ toPhone, cc, media }, ack) => {
+    const target = findByPhone(toPhone, cc);
     if (!target) return ack && ack({ ok: false, error: 'NOT_REGISTERED' });
     if (target.id === uid) return ack && ack({ ok: false, error: 'SELF' });
     if (!online.has(target.id)) return ack && ack({ ok: false, error: 'OFFLINE' });
@@ -346,7 +421,8 @@ io.on('connection', socket => {
 
     const call = {
       id: crypto.randomUUID(), from: uid, to: target.id,
-      fromName: user.name, fromPhone: user.phone, media: media === 'video' ? 'video' : 'audio',
+      fromName: user.name, fromPhone: user.phone, fromCc: user.cc || '+91',
+      media: media === 'video' ? 'video' : 'audio',
       createdAt: Date.now()
     };
     activeCalls.set(call.id, call);
@@ -355,7 +431,8 @@ io.on('connection', socket => {
     socket.data.calleeId = target.id;
 
     const delivered = emitToUser(target.id, 'call:incoming', {
-      callId: call.id, from: uid, name: user.name, phone: user.phone, media: call.media
+      callId: call.id, from: uid, name: user.name,
+      phone: user.phone, cc: user.cc || '+91', media: call.media
     });
     if (!delivered) return ack && ack({ ok: false, error: 'OFFLINE' });
     ack && ack({ ok: true, callId: call.id });
@@ -416,8 +493,8 @@ io.on('connection', socket => {
     socket.data.callId = null; socket.data.peerId = null; socket.data.calleeId = null;
   });
 
-  socket.on('call:recorded', ({ callId, toPhone, name, duration, media }) => {
-    const target = findByPhone(toPhone);
+  socket.on('call:recorded', ({ callId, toPhone, cc, duration, media }) => {
+    const target = findByPhone(toPhone, cc);
     if (target && target.id !== uid) {
       emitToUser(target.id, 'call:recorded-notice', {
         by: user.name, duration: Number(duration) || 0, media: media || 'audio', at: Date.now()

@@ -73,32 +73,93 @@
 
   <div class="auth-panel">
     <div class="auth-card">
-      <div class="auth-tabs">
-        <button class="auth-tab active" data-auth="login">Log in</button>
-        <button class="auth-tab" data-auth="register">Create account</button>
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-auth="login" role="tab">Log in</button>
+        <button class="auth-tab" data-auth="register" role="tab">Create account</button>
       </div>
 
-      <form id="loginForm" class="auth-form">
+      <!-- LOGIN -->
+      <form id="loginForm" class="auth-form" novalidate>
         <h2>Welcome back</h2>
-        <p class="form-sub">Log in to start calling.</p>
-        <label class="field"><span>Phone number</span><input id="loginPhone" type="tel" inputmode="numeric" placeholder="98765 43210" autocomplete="tel" required></label>
-        <label class="field"><span>Password</span><input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" required></label>
-        <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log in</button>
-        <p class="form-error" id="loginError"></p>
+        <p class="form-sub">Log in with the number you registered.</p>
+
+        <div class="field">
+          <span>Phone number</span>
+          <div class="phone-field">
+            <button type="button" class="cc-btn" id="loginCcBtn" aria-label="Choose country">
+              <span class="cc-flag" id="loginCcFlag">🇮🇳</span>
+              <span class="cc-code" id="loginCcCode">+91</span>
+              <svg viewBox="0 0 24 24" class="cc-caret"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <input id="loginPhone" type="tel" inputmode="numeric" placeholder="98765 43210" autocomplete="tel-national" aria-label="Phone number">
+          </div>
+          <small class="field-hint" id="loginPhoneHint"></small>
+        </div>
+
+        <div class="field">
+          <span>Password</span>
+          <div class="pass-field">
+            <input id="loginPass" type="password" placeholder="Your password" autocomplete="current-password">
+            <button type="button" class="pass-toggle" id="loginPassToggle" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button class="btn btn-primary btn-block" type="submit" id="loginBtn">
+          <svg><use href="#i-phone"/></svg>Log in
+        </button>
+        <p class="form-switch">New here? <button type="button" data-goto="register">Create an account</button></p>
       </form>
 
-      <form id="registerForm" class="auth-form hidden">
+      <!-- REGISTER -->
+      <form id="registerForm" class="auth-form hidden" novalidate>
         <h2>Create your account</h2>
-        <p class="form-sub">Your phone number becomes your ET Dialer ID.</p>
-        <label class="field"><span>Full name</span><input id="regName" placeholder="Rahul Sharma" autocomplete="name" required></label>
-        <label class="field"><span>Phone number</span><input id="regPhone" type="tel" inputmode="numeric" placeholder="98765 43210" autocomplete="tel" required></label>
-        <label class="field"><span>Email <em>(optional — for Google Contacts)</em></span><input id="regEmail" type="email" placeholder="you@gmail.com" autocomplete="email"></label>
-        <label class="field"><span>Password</span><input id="regPass" type="password" placeholder="At least 6 characters" autocomplete="new-password" required></label>
-        <button class="btn btn-primary btn-block" type="submit" id="registerBtn">Create account</button>
-        <p class="form-error" id="registerError"></p>
+        <p class="form-sub">Your number becomes your ET Dialer ID.</p>
+
+        <div class="field">
+          <span>Full name</span>
+          <input id="regName" placeholder="Rahul Sharma" autocomplete="name">
+        </div>
+
+        <div class="field">
+          <span>Phone number <em id="regCountryName">India</em></span>
+          <div class="phone-field">
+            <button type="button" class="cc-btn" id="regCcBtn" aria-label="Choose country">
+              <span class="cc-flag" id="regCcFlag">🇮🇳</span>
+              <span class="cc-code" id="regCcCode">+91</span>
+              <svg viewBox="0 0 24 24" class="cc-caret"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <input id="regPhone" type="tel" inputmode="numeric" placeholder="98765 43210" autocomplete="tel-national">
+          </div>
+          <small class="field-hint" id="regPhoneHint"></small>
+        </div>
+
+        <div class="field">
+          <span>Email <em>optional · enables Google Contacts</em></span>
+          <input id="regEmail" type="email" placeholder="you@gmail.com" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <span>Password</span>
+          <div class="pass-field">
+            <input id="regPass" type="password" placeholder="At least 6 characters" autocomplete="new-password">
+            <button type="button" class="pass-toggle" id="regPassToggle" aria-label="Show password">Show</button>
+          </div>
+          <div class="pass-meter"><i id="regPassBar"></i></div>
+          <small class="field-hint" id="regPassHint">Use 6+ characters</small>
+        </div>
+
+        <p class="form-error" id="registerError" role="alert"></p>
+        <button class="btn btn-primary btn-block" type="submit" id="registerBtn">
+          <svg><use href="#i-check"/></svg>Create account
+        </button>
+        <p class="form-switch">Already have an account? <button type="button" data-goto="login">Log in</button></p>
       </form>
 
-      <p class="auth-note">By continuing you agree that calls are carried over the internet and may be recorded by either party with an on-screen notice.</p>
+      <p class="auth-note">
+        <svg><use href="#i-shield"/></svg>
+        Calls are carried over the internet. Either side may record a call, and an on-screen notice always shows while recording.
+      </p>
     </div>
   </div>
 </section>
@@ -292,6 +353,18 @@
 
 <input type="file" id="fileInputVcf" accept=".vcf,text/vcard" class="hidden">
 <input type="file" id="fileInputCsv" accept=".csv,text/csv" class="hidden">
+
+<!-- ============ COUNTRY PICKER ============ -->
+<div class="country-modal hidden" id="countryModal">
+  <div class="country-sheet">
+    <div class="country-search">
+      <svg><use href="#i-search"/></svg>
+      <input id="countrySearch" placeholder="Search country or code" autocomplete="off">
+      <button id="countryClose" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div class="country-list" id="countryList"></div>
+  </div>
+</div>
 
 <div class="toast hidden" id="toast"></div>
 
