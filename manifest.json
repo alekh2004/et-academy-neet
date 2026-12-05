@@ -1,0 +1,24 @@
+{
+  "name": "ET Dialer — Calling & Messaging",
+  "short_name": "ET Dialer",
+  "description": "A beautiful phone dialer app with calling, messaging, spam shield and call recording. Better than Google Dialer.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
